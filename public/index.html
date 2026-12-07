@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101114">
+  <title>DaviChat — your room, your people</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101114;
+      --panel: #17191e;
+      --panel-2: #1d2027;
+      --border: #2a2d35;
+      --text: #f3f4f6;
+      --muted: #9a9eaa;
+      --accent: #9b87f5;
+      --accent-2: #7562d9;
+      --green: #64d5a2;
+      --danger: #ff8585;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 18% 0%, #27203d 0, transparent 38%), var(--bg);
+      color: var(--text);
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .shell { min-height: 100vh; display: grid; place-items: center; padding: 28px; }
+    .app {
+      width: min(1050px, 100%);
+      height: min(730px, calc(100vh - 56px));
+      min-height: 540px;
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      overflow: hidden;
+      border: 1px solid #ffffff12;
+      border-radius: 22px;
+      background: #141519;
+      box-shadow: 0 30px 100px #0008;
+    }
+    aside { display: flex; flex-direction: column; padding: 26px 20px; background: #17181d; border-right: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; gap: 12px; margin: 0 0 38px 3px; }
+    .logo { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; color: white; font-weight: 800; background: linear-gradient(145deg, #ab98ff, #6d59d5); box-shadow: 0 7px 22px #8e78f33b; }
+    .brand-name { font-size: 17px; font-weight: 750; letter-spacing: -.4px; }
+    .brand-sub { margin-top: 2px; color: var(--muted); font-size: 11px; }
+    .section-label { margin: 0 0 13px 8px; color: #777b87; font-size: 10px; font-weight: 750; letter-spacing: 1.4px; text-transform: uppercase; }
+    .room-card { display: flex; align-items: center; gap: 11px; padding: 12px; border: 1px solid #a48dff35; border-radius: 12px; background: #9b87f512; }
+    .hash { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: #9b87f51f; color: #b6a8ff; font-size: 20px; }
+    .room-info { min-width: 0; flex: 1; }
+    .room-name { overflow: hidden; color: #ece9ff; font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .room-hint { margin-top: 3px; color: #8d899e; font-size: 11px; }
+    .people-head { display: flex; justify-content: space-between; align-items: center; margin: 32px 3px 12px; }
+    .people-head .section-label { margin: 0; }
+    .count { color: #858895; font-size: 11px; }
+    .people-list { display: grid; gap: 10px; overflow-y: auto; }
+    .person { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 3px 5px; color: #c9cbd2; font-size: 12px; }
+    .avatar { display: grid; place-items: center; flex: 0 0 27px; width: 27px; height: 27px; border-radius: 50%; color: #e8e2ff; background: #8170bc; font-size: 11px; font-weight: 700; }
+    .avatar:nth-child(4n+2) { background: #477d77; }
+    .avatar:nth-child(4n+3) { background: #a76d7f; }
+    .avatar:nth-child(4n+4) { background: #657ba4; }
+    .online-dot { width: 7px; height: 7px; margin-left: auto; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px #64d5a266; }
+    .aside-bottom { margin-top: auto; padding: 13px 4px 0; border-top: 1px solid var(--border); color: #777b87; font-size: 11px; line-height: 1.5; }
+    main { display: flex; min-width: 0; flex-direction: column; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; min-height: 78px; padding: 0 28px; border-bottom: 1px solid var(--border); }
+    .room-title { font-size: 16px; font-weight: 730; letter-spacing: -.2px; }
+    .room-description { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .connection { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
+    .connection-dot { width: 7px; height: 7px; border-radius: 50%; background: #737782; }
+    .connection.online .connection-dot { background: var(--green); box-shadow: 0 0 9px #64d5a277; }
+    .connection.connecting .connection-dot { background: #f2c56c; }
+    .feed { display: flex; flex: 1; flex-direction: column; gap: 15px; overflow-y: auto; padding: 25px 28px 16px; scroll-behavior: smooth; }
+    .welcome { margin: auto; max-width: 340px; color: var(--muted); text-align: center; }
+    .welcome-icon { display: grid; place-items: center; width: 52px; height: 52px; margin: 0 auto 15px; border: 1px solid #9b87f52e; border-radius: 17px; background: #9b87f512; color: #b8aaff; font-size: 24px; }
+    .welcome strong { display: block; margin-bottom: 7px; color: var(--text); font-size: 15px; }
+    .welcome p { margin: 0; font-size: 12px; line-height: 1.6; }
+    .event { align-self: center; max-width: 90%; padding: 6px 11px; border: 1px solid #ffffff0b; border-radius: 99px; background: #ffffff06; color: #9699a4; font-size: 10px; text-align: center; }
+    .message { display: flex; align-items: flex-start; gap: 10px; max-width: min(620px, 100%); }
+    .message .avatar { margin-top: 2px; }
+    .message-body { min-width: 0; }
+    .message-meta { display: flex; align-items: baseline; gap: 8px; margin-bottom: 5px; }
+    .message-name { font-size: 12px; font-weight: 700; }
+    .message-time { color: #777b87; font-size: 10px; }
+    .message-text { overflow-wrap: anywhere; color: #d3d4db; font-size: 13px; line-height: 1.55; white-space: pre-wrap; }
+    .own-message .message-name { color: #b9aaff; }
+    .typing { min-height: 19px; padding: 0 29px; color: #aaa1d3; font-size: 11px; }
+    .composer-wrap { padding: 10px 24px 23px; }
+    .composer { display: flex; align-items: center; gap: 10px; padding: 8px 9px 8px 16px; border: 1px solid #343640; border-radius: 14px; background: #1b1c22; transition: border-color .2s, box-shadow .2s; }
+    .composer:focus-within { border-color: #9b87f577; box-shadow: 0 0 0 3px #9b87f511; }
+    .composer input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 13px; }
+    .composer input::placeholder { color: #777b87; }
+    .send { display: grid; place-items: center; width: 37px; height: 37px; border: 0; border-radius: 10px; background: var(--accent); color: white; font-size: 18px; transition: background .15s, transform .15s; }
+    .send:hover { transform: translateY(-1px); background: var(--accent-2); }
+    .send:disabled { cursor: not-allowed; opacity: .4; }
+    .composer-help { display: flex; justify-content: space-between; padding: 8px 3px 0; color: #747782; font-size: 10px; }
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 5; max-width: calc(100vw - 48px); padding: 11px 15px; border: 1px solid #ff858544; border-radius: 11px; background: #2a1c20; color: #ffb1b1; font-size: 12px; box-shadow: 0 10px 30px #0005; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; padding: 20px; background: #08090bd9; backdrop-filter: blur(8px); }
+    .join-card { width: min(420px, 100%); padding: 32px; border: 1px solid #ffffff14; border-radius: 20px; background: #191a20; box-shadow: 0 28px 90px #0009; }
+    .join-logo { margin-bottom: 21px; }
+    .join-card h1 { margin: 0; font-size: 24px; letter-spacing: -.7px; }
+    .join-card > p { margin: 9px 0 25px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .field { display: grid; gap: 8px; margin-bottom: 15px; }
+    .field label { color: #c7c8d0; font-size: 11px; font-weight: 650; }
+    .field input { width: 100%; padding: 12px 13px; border: 1px solid #343640; border-radius: 10px; outline: none; background: #121318; color: var(--text); font-size: 13px; }
+    .field input:focus { border-color: #9b87f5a6; box-shadow: 0 0 0 3px #9b87f514; }
+    .join-button { width: 100%; margin-top: 7px; padding: 12px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; transition: background .15s; }
+    .join-button:hover { background: var(--accent-2); }
+    .join-note { margin-top: 15px; color: #747782; font-size: 10px; text-align: center; }
+    [hidden] { display: none !important; }
+    @media (max-width: 650px) {
+      .shell { padding: 0; }
+      .app { width: 100%; height: 100vh; min-height: 480px; grid-template-columns: 1fr; border: 0; border-radius: 0; }
+      aside { display: none; }
+      .topbar { min-height: 68px; padding: 0 18px; }
+      .feed { padding: 20px 17px 12px; }
+      .composer-wrap { padding: 8px 14px 16px; }
+      .typing { padding: 0 18px; }
+      .join-card { padding: 26px 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="app">
+      <aside>
+        <div class="brand">
+          <div class="logo">D</div>
+          <div><div class="brand-name">DaviChat</div><div class="brand-sub">good conversations happen here</div></div>
+        </div>
+        <div class="section-label">Your room</div>
+        <div class="room-card">
+          <div class="hash">#</div>
+          <div class="room-info"><div class="room-name" id="side-room">lobby</div><div class="room-hint">A place to say hello</div></div>
+        </div>
+        <div class="people-head"><div class="section-label">Online now</div><div class="count" id="user-count">0</div></div>
+        <div class="people-list" id="people-list"></div>
+        <div class="aside-bottom">Be kind, keep it friendly.<br>Messages stay in this room.</div>
+      </aside>
+      <main>
+        <header class="topbar">
+          <div><div class="room-title"># <span id="header-room">lobby</span></div><div class="room-description">Your corner of the conversation.</div></div>
+          <div class="connection" id="connection"><span class="connection-dot"></span><span id="connection-label">Not connected</span></div>
+        </header>
+        <section class="feed" id="feed" aria-live="polite" aria-label="Chat messages">
+          <div class="welcome" id="welcome"><div class="welcome-icon">✳</div><strong>Good things start with hello.</strong><p>Join the room and send the first message. Keep it friendly and make yourself at home.</p></div>
+        </section>
+        <div class="typing" id="typing" aria-live="polite"></div>
+        <div class="composer-wrap">
+          <form class="composer" id="message-form">
+            <input id="message-input" maxlength="1000" autocomplete="off" placeholder="Write a message…" aria-label="Write a message" disabled>
+            <button class="send" id="send-button" type="submit" aria-label="Send message" disabled>↑</button>
+          </form>
+          <div class="composer-help"><span>Enter to send</span><span id="char-count">0 / 1000</span></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="join-modal">
+    <form class="join-card" id="join-form">
+      <div class="logo join-logo">D</div>
+      <h1>Find your people.</h1>
+      <p>Pick a name, choose a room, and jump into the conversation.</p>
+      <div class="field"><label for="name-input">DISPLAY NAME</label><input id="name-input" maxlength="24" placeholder="What should we call you?" autocomplete="nickname" required></div>
+      <div class="field"><label for="room-input">ROOM</label><input id="room-input" maxlength="32" placeholder="lobby" value="lobby" autocomplete="off"></div>
+      <button class="join-button" id="join-button" type="submit">Join the room</button>
+      <div class="join-note">No account needed — just be respectful.</div>
+    </form>
+  </div>
+
+  <script>
+    (() => {
+      const $ = (selector) => document.querySelector(selector);
+      const feed = $("#feed");
+      const input = $("#message-input");
+      const sendButton = $("#send-button");
+      const connection = $("#connection");
+      const connectionLabel = $("#connection-label");
+      const modal = $("#join-modal");
+      const nameInput = $("#name-input");
+      const roomInput = $("#room-input");
+      const joinButton = $("#join-button");
+      let socket;
+      let currentName = "";
+      let currentRoom = "";
+      let typingTimer;
+      let toastTimer;
+
+      function showError(text) {
+        const existing = $(".toast");
+        if (existing) existing.remove();
+        const toast = document.createElement("div");
+        toast.className = "toast";
+        toast.setAttribute("role", "alert");
+        toast.textContent = text;
+        document.body.append(toast);
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.remove(), 3500);
+      }
+
+      function setConnection(state, label) {
+        connection.className = `connection ${state}`;
+        connectionLabel.textContent = label;
+      }
+
+      function scrollToBottom() {
+        feed.scrollTop = feed.scrollHeight;
+      }
+
+      function timestamp(ts) {
+        return new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      }
+
+      function addEvent(text, ts) {
+        const event = document.createElement("div");
+        event.className = "event";
+        event.textContent = `${text} · ${timestamp(ts || Date.now())}`;
+        feed.append(event);
+        scrollToBottom();
+      }
+
+      function addMessage(message) {
+        const welcome = $("#welcome");
+        if (welcome) welcome.remove();
+        const row = document.createElement("article");
+        row.className = `message${message.name === currentName ? " own-message" : ""}`;
+        const avatar = document.createElement("div");
+        avatar.className = "avatar";
+        avatar.textContent = (message.name || "?").slice(0, 1).toUpperCase();
+        const body = document.createElement("div");
+        body.className = "message-body";
+        const meta = document.createElement("div");
+        meta.className = "message-meta";
+        const name = document.createElement("span");
+        name.className = "message-name";
+        name.textContent = message.name;
+        const time = document.createElement("time");
+        time.className = "message-time";
+        time.textContent = timestamp(message.ts);
+        const text = document.createElement("div");
+        text.className = "message-text";
+        text.textContent = message.text;
+        meta.append(name, time);
+        body.append(meta, text);
+        row.append(avatar, body);
+        feed.append(row);
+        scrollToBottom();
+      }
+
+      function updatePeople(users) {
+        const list = $("#people-list");
+        list.replaceChildren();
+        users.forEach((user) => {
+          const person = document.createElement("div");
+          person.className = "person";
+          const avatar = document.createElement("div");
+          avatar.className = "avatar";
+          avatar.textContent = user.slice(0, 1).toUpperCase();
+          const label = document.createElement("span");
+          label.textContent = user;
+          const dot = document.createElement("span");
+          dot.className = "online-dot";
+          dot.setAttribute("aria-label", "online");
+          person.append(avatar, label, dot);
+          list.append(person);
+        });
+        $("#user-count").textContent = users.length;
+      }
+
+      function connect(name, room) {
+        if (socket && socket.readyState === WebSocket.OPEN) socket.close();
+        currentName = name.trim().slice(0, 24);
+        currentRoom = room.trim().toLowerCase().slice(0, 32) || "lobby";
+        joinButton.disabled = true;
+        joinButton.textContent = "Connecting…";
+        setConnection("connecting", "Connecting");
+        const scheme = location.protocol === "https:" ? "wss:" : "ws:";
+        socket = new WebSocket(`${scheme}//${location.host}`);
+
+        socket.addEventListener("open", () => {
+          socket.send(JSON.stringify({ type: "join", name: currentName, room: currentRoom }));
+        });
+        socket.addEventListener("message", (event) => {
+          let message;
+          try { message = JSON.parse(event.data); } catch { return; }
+          if (message.type === "joined") {
+            currentName = message.name;
+            currentRoom = message.room;
+            $("#header-room").textContent = currentRoom;
+            $("#side-room").textContent = currentRoom;
+            modal.hidden = true;
+            input.disabled = false;
+            sendButton.disabled = false;
+            setConnection("online", "Connected");
+            (message.history || []).forEach(addMessage);
+            input.focus();
+          } else if (message.type === "message") {
+            addMessage(message);
+          } else if (message.type === "system") {
+            addEvent(message.text, message.ts);
+          } else if (message.type === "presence") {
+            updatePeople(message.users || []);
+          } else if (message.type === "typing" && message.name !== currentName) {
+            $("#typing").textContent = `${message.name} is typing…`;
+            clearTimeout(typingTimer);
+            typingTimer = setTimeout(() => { $("#typing").textContent = ""; }, 1400);
+          } else if (message.type === "error") {
+            showError(message.text || "Something went wrong.");
+            if (modal.hidden) return;
+            joinButton.disabled = false;
+            joinButton.textContent = "Join the room";
+          }
+        });
+        socket.addEventListener("close", () => {
+          setConnection("", "Disconnected");
+          input.disabled = true;
+          sendButton.disabled = true;
+          if (modal.hidden) showError("Connection lost. Refresh the page to rejoin.");
+          joinButton.disabled = false;
+          joinButton.textContent = "Join the room";
+        });
+        socket.addEventListener("error", () => {
+          setConnection("", "Connection error");
+          showError("Couldn't connect to the chat server. Is it running?");
+          joinButton.disabled = false;
+          joinButton.textContent = "Join the room";
+        });
+      }
+
+      $("#join-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!nameInput.value.trim()) {
+          nameInput.focus();
+          return;
+        }
+        connect(nameInput.value, roomInput.value);
+      });
+
+      $("#message-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const text = input.value.trim();
+        if (!text || !socket || socket.readyState !== WebSocket.OPEN) return;
+        socket.send(JSON.stringify({ type: "message", text }));
+        input.value = "";
+        $("#char-count").textContent = "0 / 1000";
+      });
+
+      input.addEventListener("input", () => {
+        $("#char-count").textContent = `${input.value.length} / 1000`;
+        if (socket && socket.readyState === WebSocket.OPEN && input.value.trim()) {
+          socket.send(JSON.stringify({ type: "typing" }));
+        }
+      });
+
+      nameInput.focus();
+    })();
+  </script>
+</body>
+</html>
